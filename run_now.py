@@ -12,8 +12,8 @@ import numpy as np
 
 from barca_stats.export_now import TEAM, calibration_table, write_now
 from barca_stats.fd import current_season_start, load_fixtures, load_results
-from barca_stats.inplay import (_goal_and_red_minutes, barca_timelines, estimate_red_card_effects,
-                                fit_barca_goal_multiplier, fit_state_multipliers, goal_time_cdf, live_probs_dp)
+from barca_stats.inplay import (estimate_red_card_effects, fit_barca_goal_multiplier, fit_state_multipliers,
+                                goal_time_cdf, live_probs_dp, statsbomb_inputs)
 from barca_stats.prematch import PreMatchModel, add_features, backtest, log_loss, outcome_probs
 from barca_stats.recent import FIRST_SEASON, explain_surprises, standout_stats, team_games
 
@@ -36,7 +36,7 @@ def main():
     test = bt[bt["season_start"] >= FIRST_SEASON]
 
     # Live-model ingredients.
-    goals, reds = _goal_and_red_minutes()
+    goals, reds, timelines = statsbomb_inputs()
     cdf = goal_time_cdf(goals)
     full = PreMatchModel().fit(features)
     lam_h, lam_a = full.expected_goals(features)
@@ -44,7 +44,6 @@ def main():
     pre_test = features["season_start"] < FIRST_SEASON
     state_mult, _ = fit_state_multipliers(features[pre_test], lam_h[pre_test], lam_a[pre_test], cdf, red)
 
-    timelines = barca_timelines()
     b_bt = bt[is_barca(bt)].assign(day=lambda d: d["date"].dt.strftime("%Y-%m-%d"))
     timelines = timelines.merge(b_bt[["day", "lam_h", "lam_a"]].rename(columns={"day": "date"}), on="date")
     barca_mult = fit_barca_goal_multiplier(timelines, cdf, red, state_mult)
@@ -111,12 +110,12 @@ def main():
                                            expected=("expected_points", "sum")).reset_index().to_dict("records"))
 
     upcoming = upcoming.join(full.predict(upcoming)[["lam_h", "lam_a"]])
-    write_now(OUT, fixtures=upcoming, rho=full.rho, barca_goal_mult=barca_mult, cdf=cdf, red_effects=red,
+    changed = write_now(OUT, fixtures=upcoming, rho=full.rho, barca_goal_mult=barca_mult, cdf=cdf, red_effects=red,
               state_mult=state_mult, backtest_summary=summary, calibration=calibration_table(model_p, test["result"]),
               inplay_checks=inplay_checks, surprises=surprises, league_surprises=league, splits=splits,
               season_table=seasons, recent_games=standout_stats(barca, 12),
               data_through=results["date"].max().strftime("%Y-%m-%d"))
-    print(f"Wrote {OUT.relative_to(ROOT)}")
+    print(f"Wrote {OUT.relative_to(ROOT)}" if changed else "No new results, fixtures or odds; forecast unchanged.")
 
 
 if __name__ == "__main__":

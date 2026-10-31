@@ -48,11 +48,14 @@ A second page brings the project up to date with every La Liga match since 2005/
   tend to come, red cards (estimated from 1,650 matches) and teams chasing a game. Knowing the half-time score cuts prediction error in Barça games
   from 0.72 to 0.64. Barça games average about 20% more goals than ratings predict, so that's fitted on 2006–2021 minute-by-minute data and confirmed on 2023/24 onwards.
 
-Refresh after each matchday:
+A [GitHub Action](.github/workflows/refresh-forecast.yml) re-runs this twice a day (06:30 and 18:30 UTC) and republishes the site whenever
+new results, fixtures or odds appear. To refresh by hand:
 
 ```bash
 python run_now.py
 ```
+
+The goal and red-card timings it needs from StatsBomb are saved in `data/derived/` (200 KB), so the refresh doesn't need the 500 MB event cache.
 
 ## Data
 

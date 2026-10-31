@@ -5,6 +5,8 @@ still to come at this minute (from real goal timings) x a red-card adjustment. A
 score and you have the probability of each final result. At kick-off it reproduces the pre-match model.
 """
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from scipy.stats import poisson
@@ -187,3 +189,24 @@ def fit_barca_goal_multiplier(timelines, cdf, red_effects, state_mult):
         if loss < best_loss:
             best, best_loss = float(round(k, 2)), loss
     return best
+
+
+DERIVED_DIR = Path(__file__).resolve().parent.parent / "data" / "derived"
+
+
+def statsbomb_inputs():
+    """Goal minutes, red-card minutes and Barça match timelines, saved as small CSVs in data/derived/.
+
+    They come from ~500 MB of StatsBomb event data that never changes, so they're built once and committed.
+    That lets the forecast be refreshed (e.g. by the scheduled GitHub Action) from football-data alone.
+    """
+    paths = {name: DERIVED_DIR / f"{name}.csv" for name in ["goal_minutes", "red_minutes", "barca_timelines"]}
+    if not all(p.exists() for p in paths.values()):
+        goals, reds = _goal_and_red_minutes()
+        DERIVED_DIR.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame({"minute": goals}).to_csv(paths["goal_minutes"], index=False)
+        pd.DataFrame({"minute": reds}).to_csv(paths["red_minutes"], index=False)
+        barca_timelines().to_csv(paths["barca_timelines"], index=False)
+    return (pd.read_csv(paths["goal_minutes"])["minute"].values,
+            pd.read_csv(paths["red_minutes"])["minute"].values,
+            pd.read_csv(paths["barca_timelines"], dtype={"date": str}))

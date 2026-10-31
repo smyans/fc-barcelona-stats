@@ -86,5 +86,14 @@ def write_now(path, *, fixtures, rho, barca_goal_mult, cdf, red_effects, state_m
         "seasons": season_table,
         "recent_games": [{**g, "opponent": display(g["opponent"])} for g in recent_games],
     }
+    payload = _round(payload)
+    # Leave the file (and its "generated" time) alone when nothing but the timestamp would change,
+    # so scheduled refreshes only commit when results, fixtures or odds have moved.
+    if path.exists():
+        old = json.loads(path.read_text())
+        strip = lambda d: json.dumps({k: v for k, v in d.items() if k != "generated"}, sort_keys=True)
+        if strip(old) == strip(payload):
+            return False
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(_round(payload), ensure_ascii=False, separators=(",", ":")))
+    path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+    return True
