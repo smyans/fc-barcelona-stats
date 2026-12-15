@@ -87,7 +87,7 @@ function renderNext() {
   const fx = NOW.fixtures[0];
   if (!fx) {
     $("#next-title").textContent = "Next match";
-    $("#next-sub").textContent = "No upcoming Barça league fixture is listed yet. Re-run the pipeline after fixtures are published.";
+    $("#next-sub").textContent = "No upcoming Barça league fixture is listed yet. The forecast and live predictor return automatically once the next round is published.";
     return;
   }
   const venue = fx.venue === "Home" ? "at home" : "away";

@@ -109,7 +109,13 @@ def main():
     seasons = (barca.groupby("season").agg(games=("points", "size"), points=("points", "sum"),
                                            expected=("expected_points", "sum")).reset_index().to_dict("records"))
 
-    upcoming = upcoming.join(full.predict(upcoming)[["lam_h", "lam_a"]])
+    # Between rounds football-data can list no fixtures at all; publish everything else and the page
+    # shows "no upcoming fixture" until the next round appears.
+    if len(upcoming):
+        upcoming = upcoming.join(full.predict(upcoming)[["lam_h", "lam_a"]])
+    else:
+        upcoming = upcoming.assign(lam_h=[], lam_a=[])
+        print("No upcoming fixtures listed yet; skipping the next-match forecast.")
     changed = write_now(OUT, fixtures=upcoming, rho=full.rho, barca_goal_mult=barca_mult, cdf=cdf, red_effects=red,
               state_mult=state_mult, backtest_summary=summary, calibration=calibration_table(model_p, test["result"]),
               inplay_checks=inplay_checks, surprises=surprises, league_surprises=league, splits=splits,
